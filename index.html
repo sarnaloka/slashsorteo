@@ -4,10 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sorteo de Invierno</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#5c050c">
+<meta name="description" content="Sorteo solidario del Festival de Invierno">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sorteo">
+<link rel="preload" href="fonts/fraunces-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/fraunces-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/fraunces-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/dm-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/dm-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'DM Sans';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/dm-sans-latin-700-normal.woff2) format('woff2')}
 :root{--velvet:#b3121f;--velvet-d:#5c050c;--velvet-l:#e0303d;--bg1:#070d14;--bg2:#15263a;--accent:#f3c86a;--ink:#fff8ec;--muted:rgba(255,248,236,.62)}
 body[data-theme=bosque]{--velvet:#1f6b3a;--velvet-d:#0a2e18;--velvet-l:#2f9150;--bg1:#0a0f0b;--bg2:#1b2b20;--accent:#f3c86a}
 body[data-theme=hielo]{--velvet:#1d4f8a;--velvet-d:#0a2140;--velvet-l:#3a79c2;--bg1:#060a14;--bg2:#18284a;--accent:#dfe9f5}
@@ -257,6 +269,13 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       <h3>Ganadores</h3>
       <div id="history"></div>
       <div class="btns"><button class="btn" id="csvBtn">Descargar lista (CSV)</button><button class="btn danger" id="clearHist">Borrar ganadores</button></div>
+    </section>
+
+    <section class="card">
+      <h3>App</h3>
+      <div class="tl" style="padding-top:0"><div>Funciona sin conexión<small id="offState">Preparando…</small></div></div>
+      <div class="btns" id="installRow" style="display:none;margin-top:6px"><button class="btn gold" id="installBtn">Instalar como app</button></div>
+      <div class="hint" id="installHint"></div>
     </section>
 
     <section class="card">
@@ -603,6 +622,18 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(S.mode
 addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(onResize,150);});
 
 onResize();applyMain();
+
+/* ---------- PWA ---------- */
+let deferredPrompt=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
+const iOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+$('#installHint').textContent=standalone?'Ya estás usando la app instalada.':iOS?'En iPhone o iPad: botón Compartir de Safari y «Añadir a pantalla de inicio».':'Si no sale el botón, usa el menú del navegador: «Instalar app» o «Añadir a pantalla de inicio».';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('#installRow').style.display='';$('#installHint').textContent='';});
+$('#installBtn').onclick=async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice.catch(()=>{});deferredPrompt=null;$('#installRow').style.display='none';};
+addEventListener('appinstalled',()=>{toast('App instalada');$('#installHint').textContent='Instalada. Ya la puedes abrir desde el escritorio o la pantalla de inicio.';});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{$('#offState').textContent='Lista. Todo está guardado en este dispositivo.';}).catch(()=>{$('#offState').textContent='No se ha podido preparar el modo sin conexión.';});
+}else $('#offState').textContent='Se activa al abrirla desde la web (GitHub Pages).';
 })();
 </script>
 </body>
